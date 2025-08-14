@@ -1,0 +1,80 @@
+import pgzrun
+import random
+
+WIDTH = 800
+HEIGHT = 600
+TITLE = "Rhythm Platformer Prototype"
+
+# Player setup
+player = Actor("alien")  # You can replace "alien" with your sprite
+player.pos = (WIDTH // 2, HEIGHT - 100)
+player_speed_y = 0
+
+# Game state
+score = 0
+beat_timer = 0
+beat_interval = 60  # frames between beats (~1 sec at 60 FPS)
+current_beat = None
+buttons = ["jump", "crouch", "dash", "back"]
+
+# Beat indicators
+beats = []
+
+def spawn_beat():
+    global current_beat
+    current_beat = random.choice(buttons)
+    beats.append({"type": current_beat, "y": 0})
+
+def update():
+    global player_speed_y, beat_timer, score
+
+    # Beat timing
+    beat_timer += 1
+    if beat_timer >= beat_interval:
+        spawn_beat()
+        beat_timer = 0
+
+    # Move beats down the screen
+    for beat in beats:
+        beat["y"] += 3
+
+    # Simulate gravity
+    player.y += player_speed_y
+    player_speed_y += 1
+    if player.y > HEIGHT - 100:
+        player.y = HEIGHT - 100
+        player_speed_y = 0
+
+def draw():
+    screen.clear()
+    screen.fill((20, 20, 40))
+    player.draw()
+
+    # Draw beats
+    for beat in beats:
+        color = (255, 0, 0) if beat["type"] == "jump" else \
+                (0, 255, 0) if beat["type"] == "crouch" else \
+                (0, 0, 255) if beat["type"] == "dash" else \
+                (255, 255, 0)
+        screen.draw.text(beat["type"], (WIDTH//2 - 50, beat["y"]), fontsize=40, color=color)
+
+    screen.draw.text(f"Score: {score}", (10, 10), fontsize=40, color="white")
+
+def on_key_down(key):
+    global score, player_speed_y
+    if key.name.lower() in [b.lower() for b in buttons]:
+        # Jump
+        if key.name.lower() == "jump" and player_speed_y == 0:
+            player_speed_y = -15
+        # Crouch
+        elif key.name.lower() == "crouch":
+            player.y += 20
+        # Dash
+        elif key.name.lower() == "dash":
+            player.x += 50
+        # Back
+        elif key.name.lower() == "back":
+            player.x -= 50
+        score += 1
+
+pgzrun.go()
